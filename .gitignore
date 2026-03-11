@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Build output
+build/
+artifacts/
+
+# OS files
+.DS_Store
+
+# Electrobun cache
+.cache/
+
+# Claude Code
+.claude/
