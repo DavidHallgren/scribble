@@ -44,6 +44,11 @@ body {
 	font-weight: 700;
 }
 
+.sidebar-actions {
+	display: flex;
+	gap: 4px;
+}
+
 #reload-folder-btn {
 	display: none;
 }

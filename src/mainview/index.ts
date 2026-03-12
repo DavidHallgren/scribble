@@ -1,4 +1,18 @@
 import Electrobun, { Electroview } from "electrobun/view";
+import { ChevronDown, ChevronRight, File, RefreshCw, FolderOpen } from "lucide";
+import type { IconNode } from "lucide";
+
+function iconSvg(node: IconNode, size = 14): string {
+	const children = node
+		.map(([tag, attrs]) => {
+			const a = Object.entries(attrs)
+				.map(([k, v]) => `${k}="${v}"`)
+				.join(" ");
+			return `<${tag} ${a}/>`;
+		})
+		.join("");
+	return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${children}</svg>`;
+}
 
 type FileTreeNode = {
 	name: string;
@@ -51,6 +65,10 @@ type ScribbleRPC = {
 	};
 };
 
+const CHEVRON_DOWN = iconSvg(ChevronDown);
+const CHEVRON_RIGHT = iconSvg(ChevronRight);
+const FILE_ICON = iconSvg(File);
+
 const rpc = Electroview.defineRPC<ScribbleRPC>({
 	maxRequestTime: 30000,
 	handlers: {
@@ -86,13 +104,24 @@ const saveIndicator = document.getElementById("save-indicator") as HTMLSpanEleme
 const openFolderBtn = document.getElementById("open-folder-btn") as HTMLButtonElement;
 const reloadFolderBtn = document.getElementById("reload-folder-btn") as HTMLButtonElement;
 
+// Set button icons
+reloadFolderBtn.innerHTML = iconSvg(RefreshCw, 16);
+openFolderBtn.innerHTML = iconSvg(FolderOpen, 16);
+
 let currentFilePath: string | null = null;
 let currentFolderPath: string | null = null;
 let saveTimeout: ReturnType<typeof setTimeout> | null = null;
 let isDirty = false;
+let activeTreeItem: HTMLElement | null = null;
 
 // Track expanded directories
 const expandedDirs = new Set<string>();
+
+function showFolderHeader(name: string) {
+	folderName.textContent = name;
+	folderName.style.display = "block";
+	reloadFolderBtn.style.display = "flex";
+}
 
 async function openFolder() {
 	const result = await electrobun.rpc!.request.openFolder({});
@@ -102,28 +131,27 @@ async function openFolder() {
 	currentFilePath = null;
 	isDirty = false;
 
-	// Show folder name
-	const parts = result.path.split("/");
-	folderName.textContent = parts[parts.length - 1];
-	folderName.style.display = "block";
-	reloadFolderBtn.style.display = "flex";
+	showFolderHeader(result.path.split("/").at(-1)!);
 
 	// Reset editor
 	editorEmpty.style.display = "flex";
 	editorActive.style.display = "none";
 
-	// Expand all directories by default
+	// Start with all directories collapsed
 	expandedDirs.clear();
-	collectDirs(result.tree);
 
 	renderFileTree(result.tree);
 }
 
 function collectDirs(nodes: FileTreeNode[]) {
+	collectDirsInto(nodes, expandedDirs);
+}
+
+function collectDirsInto(nodes: FileTreeNode[], target: Set<string>) {
 	for (const node of nodes) {
 		if (node.isDir) {
-			expandedDirs.add(node.path);
-			if (node.children) collectDirs(node.children);
+			target.add(node.path);
+			if (node.children) collectDirsInto(node.children, target);
 		}
 	}
 }
@@ -148,9 +176,7 @@ function renderNodes(nodes: FileTreeNode[], container: HTMLElement, depth: numbe
 
 		if (node.isDir) {
 			const isExpanded = expandedDirs.has(node.path);
-			icon.innerHTML = isExpanded
-				? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>'
-				: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+			icon.innerHTML = isExpanded ? CHEVRON_DOWN : CHEVRON_RIGHT;
 			item.appendChild(icon);
 
 			const label = document.createElement("span");
@@ -168,10 +194,7 @@ function renderNodes(nodes: FileTreeNode[], container: HTMLElement, depth: numbe
 				} else {
 					expandedDirs.add(node.path);
 				}
-				// Re-render the icon and children visibility
-				icon.innerHTML = expandedDirs.has(node.path)
-					? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>'
-					: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+				icon.innerHTML = expandedDirs.has(node.path) ? CHEVRON_DOWN : CHEVRON_RIGHT;
 				childContainer.classList.toggle("expanded");
 			});
 
@@ -185,7 +208,7 @@ function renderNodes(nodes: FileTreeNode[], container: HTMLElement, depth: numbe
 			}
 			container.appendChild(childContainer);
 		} else {
-			icon.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13H8"/><path d="M16 17H8"/><path d="M16 13h-2"/></svg>';
+			icon.innerHTML = FILE_ICON;
 			item.appendChild(icon);
 
 			const label = document.createElement("span");
@@ -228,8 +251,9 @@ async function selectFile(path: string) {
 	editorActive.style.display = "flex";
 
 	// Update active state in tree
-	document.querySelectorAll(".tree-item").forEach((el) => el.classList.remove("active"));
-	fileTree.querySelector<HTMLElement>(`.tree-item[data-file-path="${CSS.escape(path)}"]`)?.classList.add("active");
+	if (activeTreeItem) activeTreeItem.classList.remove("active");
+	activeTreeItem = fileTree.querySelector<HTMLElement>(`.tree-item[data-file-path="${CSS.escape(path)}"]`);
+	activeTreeItem?.classList.add("active");
 
 	fileContent.focus();
 }
@@ -336,7 +360,12 @@ function startInlineRename(renamePath: string) {
 async function refreshFileTree() {
 	if (!currentFolderPath) return;
 	const tree = await electrobun.rpc!.request.getFileTree({ path: currentFolderPath });
-	collectDirs(tree);
+	// Prune stale entries then add current dirs
+	const currentDirs = new Set<string>();
+	collectDirsInto(tree, currentDirs);
+	for (const dir of expandedDirs) {
+		if (!currentDirs.has(dir)) expandedDirs.delete(dir);
+	}
 	renderFileTree(tree);
 }
 
@@ -356,11 +385,7 @@ async function loadLastFolder() {
 	if (!result) return;
 
 	currentFolderPath = result.path;
-
-	const parts = result.path.split("/");
-	folderName.textContent = parts[parts.length - 1];
-	folderName.style.display = "block";
-	reloadFolderBtn.style.display = "flex";
+	showFolderHeader(result.path.split("/").at(-1)!);
 
 	expandedDirs.clear();
 	await refreshFileTree();
@@ -373,11 +398,7 @@ fileContent.addEventListener("input", scheduleSave);
 fileContent.addEventListener("keydown", (e) => {
 	if (e.key === "Tab") {
 		e.preventDefault();
-		const start = fileContent.selectionStart;
-		const end = fileContent.selectionEnd;
-		fileContent.value =
-			fileContent.value.substring(0, start) + "\t" + fileContent.value.substring(end);
-		fileContent.selectionStart = fileContent.selectionEnd = start + 1;
+		fileContent.setRangeText("\t", fileContent.selectionStart, fileContent.selectionEnd, "end");
 		scheduleSave();
 	}
 });

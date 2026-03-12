@@ -7,15 +7,18 @@ import {
 	Utils,
 	type RPCSchema,
 } from "electrobun/bun";
-import { join, basename, dirname } from "path";
-import { readdirSync, statSync, readFileSync, existsSync, renameSync, mkdirSync } from "fs";
+import { join, dirname } from "path";
+import { readdirSync, readFileSync, existsSync, renameSync, mkdirSync } from "fs";
+
+// Context menu action constants
+const ACTION_NEW_FILE = "new-file";
+const ACTION_RENAME_FILE = "rename-file";
 
 // Persist state (last opened folder)
 const stateDir = Utils.paths.userData;
 const statePath = join(stateDir, "state.json");
 
 function loadState(): { lastFolder?: string } {
-	if (!existsSync(statePath)) return {};
 	try {
 		return JSON.parse(readFileSync(statePath, "utf-8"));
 	} catch {
@@ -24,7 +27,7 @@ function loadState(): { lastFolder?: string } {
 }
 
 async function saveState(state: { lastFolder?: string }) {
-	if (!existsSync(stateDir)) mkdirSync(stateDir, { recursive: true });
+	mkdirSync(stateDir, { recursive: true });
 	await Bun.write(statePath, JSON.stringify(state, null, 2));
 }
 
@@ -90,15 +93,12 @@ function buildFileTree(dirPath: string): FileTreeNode[] {
 
 		if (entry.isDirectory()) {
 			const children = buildFileTree(fullPath);
-			// Only include directories that contain .md files (directly or nested)
-			if (children.length > 0) {
-				nodes.push({
-					name: entry.name,
-					path: fullPath,
-					isDir: true,
-					children,
-				});
-			}
+			nodes.push({
+				name: entry.name,
+				path: fullPath,
+				isDir: true,
+				children,
+			});
 		} else if (entry.name.endsWith(".md")) {
 			nodes.push({
 				name: entry.name,
@@ -178,7 +178,7 @@ const scribbleRPC = BrowserView.defineRPC<ScribbleRPC>({
 				ContextMenu.showContextMenu([
 					{
 						label: "New File",
-						action: "new-file",
+						action: ACTION_NEW_FILE,
 						data: { folderPath },
 					},
 				]);
@@ -187,7 +187,7 @@ const scribbleRPC = BrowserView.defineRPC<ScribbleRPC>({
 				ContextMenu.showContextMenu([
 					{
 						label: "Rename",
-						action: "rename-file",
+						action: ACTION_RENAME_FILE,
 						data: { filePath },
 					},
 				]);
@@ -231,7 +231,7 @@ const mainWindow = new BrowserWindow({
 Electrobun.events.on("context-menu-clicked", async (e) => {
 	const data = (e.data as any).data;
 
-	if (e.data.action === "new-file") {
+	if (e.data.action === ACTION_NEW_FILE) {
 		const folderPath = data?.folderPath;
 		if (!folderPath) return;
 
@@ -245,7 +245,7 @@ Electrobun.events.on("context-menu-clicked", async (e) => {
 		const filePath = join(folderPath, name);
 		await Bun.write(filePath, "");
 		mainWindow.webview.rpc.send.fileCreated({ filePath });
-	} else if (e.data.action === "rename-file") {
+	} else if (e.data.action === ACTION_RENAME_FILE) {
 		const filePath = data?.filePath;
 		if (!filePath) return;
 		mainWindow.webview.rpc.send.triggerRename({ filePath });
