@@ -18,7 +18,9 @@ const ACTION_RENAME_FILE = "rename-file";
 const stateDir = Utils.paths.userData;
 const statePath = join(stateDir, "state.json");
 
-function loadState(): { lastFolder?: string } {
+type AppState = { lastFolder?: string; fontSize?: number };
+
+function loadState(): AppState {
 	try {
 		return JSON.parse(readFileSync(statePath, "utf-8"));
 	} catch {
@@ -26,7 +28,7 @@ function loadState(): { lastFolder?: string } {
 	}
 }
 
-async function saveState(state: { lastFolder?: string }) {
+async function saveState(state: AppState) {
 	mkdirSync(stateDir, { recursive: true });
 	await Bun.write(statePath, JSON.stringify(state, null, 2));
 }
@@ -65,6 +67,14 @@ type ScribbleRPC = {
 				params: {};
 				response: { path: string; tree: FileTreeNode[] } | null;
 			};
+			getFontSize: {
+				params: {};
+				response: { size: number };
+			};
+			setFontSize: {
+				params: { size: number };
+				response: { size: number };
+			};
 		};
 		messages: {
 			showFolderContextMenu: { folderPath: string };
@@ -78,6 +88,7 @@ type ScribbleRPC = {
 			triggerOpenFolder: {};
 			fileCreated: { filePath: string };
 			triggerRename: { filePath: string };
+			setFontSize: { size: number };
 		};
 	}>;
 };
@@ -172,6 +183,16 @@ const scribbleRPC = BrowserView.defineRPC<ScribbleRPC>({
 				}
 				return null;
 			},
+			getFontSize: () => {
+				const state = loadState();
+				return { size: state.fontSize ?? 0.9 };
+			},
+			setFontSize: async ({ size }) => {
+				const state = loadState();
+				state.fontSize = size;
+				await saveState(state);
+				return { size };
+			},
 		},
 		messages: {
 			showFolderContextMenu: ({ folderPath }) => {
@@ -212,6 +233,13 @@ ApplicationMenu.setApplicationMenu([
 			{ role: "copy" },
 			{ role: "paste" },
 			{ role: "selectAll" },
+		],
+	},
+	{
+		label: "View",
+		submenu: [
+			{ label: "Increase Font Size", accelerator: "CmdOrCtrl+Plus", action: "increase-font-size" },
+			{ label: "Decrease Font Size", accelerator: "CmdOrCtrl+-", action: "decrease-font-size" },
 		],
 	},
 ]);
@@ -257,6 +285,14 @@ Electrobun.events.on("application-menu-clicked", (e) => {
 		mainWindow.webview.rpc.send.triggerOpenFolder({});
 	} else if (e.data.action === "save") {
 		mainWindow.webview.rpc.send.triggerSave({});
+	} else if (e.data.action === "increase-font-size" || e.data.action === "decrease-font-size") {
+		const state = loadState();
+		let size = state.fontSize ?? 0.9;
+		size += e.data.action === "increase-font-size" ? 0.1 : -0.1;
+		size = Math.round(Math.max(0.5, Math.min(2.0, size)) * 10) / 10;
+		state.fontSize = size;
+		saveState(state);
+		mainWindow.webview.rpc.send.setFontSize({ size });
 	}
 });
 

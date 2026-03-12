@@ -48,6 +48,14 @@ type ScribbleRPC = {
 				params: {};
 				response: { path: string; tree: FileTreeNode[] } | null;
 			};
+			getFontSize: {
+				params: {};
+				response: { size: number };
+			};
+			setFontSize: {
+				params: { size: number };
+				response: { size: number };
+			};
 		};
 		messages: {
 			showFolderContextMenu: { folderPath: string };
@@ -61,6 +69,7 @@ type ScribbleRPC = {
 			triggerOpenFolder: {};
 			fileCreated: { filePath: string };
 			triggerRename: { filePath: string };
+			setFontSize: { size: number };
 		};
 	};
 };
@@ -86,6 +95,9 @@ const rpc = Electroview.defineRPC<ScribbleRPC>({
 			},
 			triggerRename: ({ filePath: renamePath }) => {
 				startInlineRename(renamePath);
+			},
+			setFontSize: ({ size }) => {
+				fileContent.style.fontSize = size + "rem";
 			},
 		},
 	},
@@ -419,3 +431,8 @@ fileTree.addEventListener("contextmenu", (e) => {
 
 // Restore last opened folder on startup
 loadLastFolder();
+
+// Restore font size preference
+electrobun.rpc!.request.getFontSize({}).then(({ size }) => {
+	fileContent.style.fontSize = size + "rem";
+});
