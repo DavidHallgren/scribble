@@ -13,6 +13,7 @@
 		"lucide": "^0.577.0"
 	},
 	"devDependencies": {
+		"@resvg/resvg-js": "^2.6.2",
 		"@types/bun": "latest",
 		"typescript": "^5.7.2"
 	}

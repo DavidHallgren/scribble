@@ -1,0 +1,30 @@
+#!/bin/bash
+# Generates all macOS .iconset PNGs from source.png
+# Usage: ./generate.sh [source_file]
+# Default source file: source.png in the same directory as this script
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SOURCE="${1:-$SCRIPT_DIR/source.png}"
+
+if [ ! -f "$SOURCE" ]; then
+    echo "Error: Source file not found: $SOURCE"
+    echo "Usage: $0 [path/to/source.png]"
+    exit 1
+fi
+
+echo "Generating icon sizes from: $SOURCE"
+
+sips -z 16 16     "$SOURCE" --out "$SCRIPT_DIR/icon_16x16.png"
+sips -z 32 32     "$SOURCE" --out "$SCRIPT_DIR/icon_16x16@2x.png"
+sips -z 32 32     "$SOURCE" --out "$SCRIPT_DIR/icon_32x32.png"
+sips -z 64 64     "$SOURCE" --out "$SCRIPT_DIR/icon_32x32@2x.png"
+sips -z 128 128   "$SOURCE" --out "$SCRIPT_DIR/icon_128x128.png"
+sips -z 256 256   "$SOURCE" --out "$SCRIPT_DIR/icon_128x128@2x.png"
+sips -z 256 256   "$SOURCE" --out "$SCRIPT_DIR/icon_256x256.png"
+sips -z 512 512   "$SOURCE" --out "$SCRIPT_DIR/icon_256x256@2x.png"
+sips -z 512 512   "$SOURCE" --out "$SCRIPT_DIR/icon_512x512.png"
+sips -z 1024 1024 "$SOURCE" --out "$SCRIPT_DIR/icon_512x512@2x.png"
+
+echo "Done! Generated 10 icon sizes in $SCRIPT_DIR"
