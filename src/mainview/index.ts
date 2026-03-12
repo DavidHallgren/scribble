@@ -267,7 +267,9 @@ async function selectFile(path: string) {
 	activeTreeItem = fileTree.querySelector<HTMLElement>(`.tree-item[data-file-path="${CSS.escape(path)}"]`);
 	activeTreeItem?.classList.add("active");
 
+	fileContent.setSelectionRange(0, 0);
 	fileContent.focus();
+	fileContent.scrollTop = 0;
 }
 
 async function saveCurrentFile() {
