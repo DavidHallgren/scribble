@@ -18,7 +18,7 @@ const ACTION_RENAME_FILE = "rename-file";
 const stateDir = Utils.paths.userData;
 const statePath = join(stateDir, "state.json");
 
-type AppState = { lastFolder?: string; fontSize?: number };
+type AppState = { lastFolder?: string; fontSize?: number; sidebarWidth?: number };
 
 function loadState(): AppState {
 	try {
@@ -74,6 +74,14 @@ type ScribbleRPC = {
 			setFontSize: {
 				params: { size: number };
 				response: { size: number };
+			};
+			getSidebarWidth: {
+				params: {};
+				response: { width: number };
+			};
+			setSidebarWidth: {
+				params: { width: number };
+				response: { width: number };
 			};
 		};
 		messages: {
@@ -192,6 +200,16 @@ const scribbleRPC = BrowserView.defineRPC<ScribbleRPC>({
 				state.fontSize = size;
 				await saveState(state);
 				return { size };
+			},
+			getSidebarWidth: () => {
+				const state = loadState();
+				return { width: state.sidebarWidth ?? 260 };
+			},
+			setSidebarWidth: async ({ width }) => {
+				const state = loadState();
+				state.sidebarWidth = width;
+				await saveState(state);
+				return { width };
 			},
 		},
 		messages: {
