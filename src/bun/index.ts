@@ -5,136 +5,16 @@ import {
 	BrowserWindow,
 	ContextMenu,
 	Utils,
-	type RPCSchema,
 } from "electrobun/bun";
 import { join, dirname } from "path";
-import { readdirSync, readFileSync, existsSync, renameSync, mkdirSync } from "fs";
+import { readFileSync, existsSync, renameSync } from "fs";
+import type { ScribbleRPC } from "../shared/types";
+import { buildFileTree } from "./fileTree";
+import { loadState, saveState, DEFAULT_FONT_SIZE, DEFAULT_SIDEBAR_WIDTH } from "./state";
 
 // Context menu action constants
 const ACTION_NEW_FILE = "new-file";
 const ACTION_RENAME_FILE = "rename-file";
-
-// Persist state (last opened folder)
-const stateDir = Utils.paths.userData;
-const statePath = join(stateDir, "state.json");
-
-type AppState = { lastFolder?: string; fontSize?: number; sidebarWidth?: number; windowFrame?: { x: number; y: number; width: number; height: number } };
-
-function loadState(): AppState {
-	try {
-		return JSON.parse(readFileSync(statePath, "utf-8"));
-	} catch {
-		return {};
-	}
-}
-
-async function saveState(state: AppState) {
-	mkdirSync(stateDir, { recursive: true });
-	await Bun.write(statePath, JSON.stringify(state, null, 2));
-}
-
-type FileTreeNode = {
-	name: string;
-	path: string;
-	isDir: boolean;
-	children?: FileTreeNode[];
-};
-
-type ScribbleRPC = {
-	bun: RPCSchema<{
-		requests: {
-			openFolder: {
-				params: {};
-				response: { path: string; tree: FileTreeNode[] } | null;
-			};
-			getFileTree: {
-				params: { path: string };
-				response: FileTreeNode[];
-			};
-			readFile: {
-				params: { path: string };
-				response: { content: string };
-			};
-			saveFile: {
-				params: { path: string; content: string };
-				response: { success: boolean };
-			};
-			renameFile: {
-				params: { oldPath: string; newName: string };
-				response: { success: boolean; newPath?: string; error?: string };
-			};
-			getLastFolder: {
-				params: {};
-				response: { path: string; tree: FileTreeNode[] } | null;
-			};
-			getFontSize: {
-				params: {};
-				response: { size: number };
-			};
-			setFontSize: {
-				params: { size: number };
-				response: { size: number };
-			};
-			getSidebarWidth: {
-				params: {};
-				response: { width: number };
-			};
-			setSidebarWidth: {
-				params: { width: number };
-				response: { width: number };
-			};
-		};
-		messages: {
-			showFolderContextMenu: { folderPath: string };
-			showFileContextMenu: { filePath: string };
-		};
-	}>;
-	webview: RPCSchema<{
-		requests: {};
-		messages: {
-			triggerSave: {};
-			triggerOpenFolder: {};
-			fileCreated: { filePath: string };
-			triggerRename: { filePath: string };
-			setFontSize: { size: number };
-		};
-	}>;
-};
-
-function buildFileTree(dirPath: string): FileTreeNode[] {
-	const entries = readdirSync(dirPath, { withFileTypes: true });
-	const nodes: FileTreeNode[] = [];
-
-	for (const entry of entries) {
-		if (entry.name.startsWith(".")) continue;
-
-		const fullPath = join(dirPath, entry.name);
-
-		if (entry.isDirectory()) {
-			const children = buildFileTree(fullPath);
-			nodes.push({
-				name: entry.name,
-				path: fullPath,
-				isDir: true,
-				children,
-			});
-		} else if (entry.name.endsWith(".md")) {
-			nodes.push({
-				name: entry.name,
-				path: fullPath,
-				isDir: false,
-			});
-		}
-	}
-
-	// Sort: directories first, then files, alphabetically within each group
-	nodes.sort((a, b) => {
-		if (a.isDir !== b.isDir) return a.isDir ? -1 : 1;
-		return a.name.localeCompare(b.name);
-	});
-
-	return nodes;
-}
 
 const scribbleRPC = BrowserView.defineRPC<ScribbleRPC>({
 	maxRequestTime: 10000,
@@ -150,7 +30,9 @@ const scribbleRPC = BrowserView.defineRPC<ScribbleRPC>({
 
 				if (paths[0] && paths[0] !== "") {
 					const tree = buildFileTree(paths[0]);
-					await saveState({ lastFolder: paths[0] });
+					const state = loadState();
+					state.lastFolder = paths[0];
+					await saveState(state);
 					return { path: paths[0], tree };
 				}
 				return null;
@@ -193,7 +75,7 @@ const scribbleRPC = BrowserView.defineRPC<ScribbleRPC>({
 			},
 			getFontSize: () => {
 				const state = loadState();
-				return { size: state.fontSize ?? 0.9 };
+				return { size: state.fontSize ?? DEFAULT_FONT_SIZE };
 			},
 			setFontSize: async ({ size }) => {
 				const state = loadState();
@@ -203,7 +85,7 @@ const scribbleRPC = BrowserView.defineRPC<ScribbleRPC>({
 			},
 			getSidebarWidth: () => {
 				const state = loadState();
-				return { width: state.sidebarWidth ?? 260 };
+				return { width: state.sidebarWidth ?? DEFAULT_SIDEBAR_WIDTH };
 			},
 			setSidebarWidth: async ({ width }) => {
 				const state = loadState();
@@ -318,7 +200,7 @@ Electrobun.events.on("application-menu-clicked", (e) => {
 		mainWindow.webview.rpc.send.triggerSave({});
 	} else if (e.data.action === "increase-font-size" || e.data.action === "decrease-font-size") {
 		const state = loadState();
-		let size = state.fontSize ?? 0.9;
+		let size = state.fontSize ?? DEFAULT_FONT_SIZE;
 		size += e.data.action === "increase-font-size" ? 0.1 : -0.1;
 		size = Math.round(Math.max(0.5, Math.min(2.0, size)) * 10) / 10;
 		state.fontSize = size;

@@ -12,6 +12,8 @@ bun run build:canary # Production build (outputs to build/canary-macos-arm64/)
 
 There are no tests or linter configured.
 
+**Important:** Always run `bun run build:canary` before testing — the app reads from the built output, not source files directly.
+
 ## Architecture
 
 Scribble is a macOS markdown editor built on **Electrobun** — a Bun-based desktop app framework (similar to Electron but uses Bun as the backend and a system WebView).
@@ -21,9 +23,30 @@ Scribble is a macOS markdown editor built on **Electrobun** — a Bun-based desk
 | Process | Entry point | Role |
 |---|---|---|
 | **Bun (main)** | `src/bun/index.ts` | Native OS APIs, file system, window/menu management |
-| **WebView (renderer)** | `src/mainview/index.ts` | UI — all DOM, state, and rendering |
+| **WebView (renderer)** | `src/mainview/index.ts` | UI — DOM, state, and rendering |
 
-The two processes communicate exclusively via **typed RPC** defined in `ScribbleRPC`. The schema is declared in both files and must be kept in sync manually. Bun exposes `requests` (async request/response) and `messages` (fire-and-forget) to the webview, and vice versa.
+The two processes communicate exclusively via **typed RPC** defined by `ScribbleRPC` in `src/shared/types.ts`. Bun exposes `requests` (async request/response) and `messages` (fire-and-forget) to the webview, and vice versa.
+
+### Module structure
+
+```
+src/
+  shared/types.ts        — FileTreeNode + ScribbleRPC (single source of truth)
+  bun/
+    index.ts             — RPC handlers, menus, window, event wiring
+    state.ts             — AppState persistence (cached in memory, persisted on write)
+    fileTree.ts          — buildFileTree()
+  mainview/
+    index.ts             — RPC setup, event listeners, startup sequence
+    state.ts             — shared mutable state object, DOM refs, electrobun ref
+    icons.ts             — iconSvg() helper, pre-rendered icon constants
+    fileTree.ts          — tree rendering, expand/collapse, refresh
+    editor.ts            — file selection, save, auto-save
+    rename.ts            — inline rename, toast notifications
+    sidebarResize.ts     — drag-resize handler
+```
+
+Webview modules share state via the `state` and `dom` objects exported from `mainview/state.ts` (avoids ES module live-binding issues across bundlers). The `refs.electrobun` reference is set once during init via `initRefs()`.
 
 ### Build output
 
@@ -32,11 +55,9 @@ The two processes communicate exclusively via **typed RPC** defined in `Scribble
 - `src/mainview/index.ts` → bundled to `views/mainview/index.js`
 - `src/mainview/index.html` and `index.css` are copied as-is
 
-**Important:** After editing source files, always run a build before testing — the running app reads from `build/canary-macos-arm64/scribble-canary.app/Contents/Resources/app/`. Hot-reload is available via `bun run dev`.
-
 ### Key patterns
 
-- **File tree** only shows `.md` files and directories that contain them; hidden files/dirs (`.`) are excluded.
-- **State persistence** (last opened folder) lives at `Utils.paths.userData/state.json`, written by the Bun process.
-- **Context menus** (new file, rename) are triggered from the webview via RPC message, handled in the Bun process, and the result is sent back via a webview RPC message.
+- **File tree** only shows `.md` files and directories; hidden entries (`.`) are excluded.
+- **State persistence** lives at `Utils.paths.userData/state.json`, managed by `src/bun/state.ts`. Covers: last folder, font size, sidebar width, window frame.
+- **Context menus** are triggered from the webview via RPC message, handled in the Bun process, and the result is sent back via a webview RPC message.
 - **WebKit CSS**: use `-webkit-user-select` alongside `user-select` for reliable behaviour in the WebView.
