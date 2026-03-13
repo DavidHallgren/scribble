@@ -18,7 +18,7 @@ const ACTION_RENAME_FILE = "rename-file";
 const stateDir = Utils.paths.userData;
 const statePath = join(stateDir, "state.json");
 
-type AppState = { lastFolder?: string; fontSize?: number; sidebarWidth?: number };
+type AppState = { lastFolder?: string; fontSize?: number; sidebarWidth?: number; windowFrame?: { x: number; y: number; width: number; height: number } };
 
 function loadState(): AppState {
 	try {
@@ -262,17 +262,30 @@ ApplicationMenu.setApplicationMenu([
 	},
 ]);
 
+const defaultFrame = { x: 200, y: 200, width: 1100, height: 750 };
+const savedFrame = loadState().windowFrame ?? defaultFrame;
+
 const mainWindow = new BrowserWindow({
 	title: "Scribble",
 	url: "views://mainview/index.html",
 	rpc: scribbleRPC,
-	frame: {
-		width: 1100,
-		height: 750,
-		x: 200,
-		y: 200,
-	},
+	frame: savedFrame,
 });
+
+// Persist window frame on move/resize with debounce
+let frameDebounce: ReturnType<typeof setTimeout> | null = null;
+function persistWindowFrame() {
+	if (frameDebounce) clearTimeout(frameDebounce);
+	frameDebounce = setTimeout(async () => {
+		const frame = mainWindow.getFrame();
+		const state = loadState();
+		state.windowFrame = frame;
+		await saveState(state);
+	}, 500);
+}
+
+mainWindow.on("resize", persistWindowFrame);
+mainWindow.on("move", persistWindowFrame);
 
 Electrobun.events.on("context-menu-clicked", async (e) => {
 	const data = (e.data as any).data;
