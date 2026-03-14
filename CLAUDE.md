@@ -12,7 +12,7 @@ bun run build:canary # Production build (outputs to build/canary-macos-arm64/)
 
 There are no tests or linter configured.
 
-**Important:** Always run `bun run build:canary` before testing — the app reads from the built output, not source files directly.
+**Important:** Always run `bun run build:canary` before testing — the app reads from the built output, not source files directly. Avoid `bun run dev` or `bun run start` when making changes, doing the test that it builds is sufficient.
 
 ## Architecture
 

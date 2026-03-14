@@ -13,3 +13,6 @@ artifacts/
 
 # Claude Code
 .claude/
+
+# Development plan (local only)
+DEVPLAN.md
