@@ -10,7 +10,7 @@ import { join, dirname } from "path";
 import { readFileSync, existsSync, renameSync } from "fs";
 import type { ScribbleRPC } from "../shared/types";
 import { buildFileTree } from "./fileTree";
-import { loadState, saveState, DEFAULT_FONT_SIZE, DEFAULT_SIDEBAR_WIDTH } from "./state";
+import { loadState, saveState, DEFAULT_FONT_SIZE, DEFAULT_SIDEBAR_WIDTH, DEFAULT_ACCENT_COLOR } from "./state";
 
 // Context menu action constants
 const ACTION_NEW_FILE = "new-file";
@@ -93,6 +93,16 @@ const scribbleRPC = BrowserView.defineRPC<ScribbleRPC>({
 				await saveState(state);
 				return { width };
 			},
+			getAccentColor: () => {
+				const state = loadState();
+				return { color: state.accentColor ?? DEFAULT_ACCENT_COLOR };
+			},
+			setAccentColor: async ({ color }) => {
+				const state = loadState();
+				state.accentColor = color;
+				await saveState(state);
+				return { color };
+			},
 		},
 		messages: {
 			showFolderContextMenu: ({ folderPath }) => {
@@ -120,6 +130,8 @@ const scribbleRPC = BrowserView.defineRPC<ScribbleRPC>({
 ApplicationMenu.setApplicationMenu([
 	{
 		submenu: [
+			{ label: "Settings...", action: "open-settings", accelerator: "CmdOrCtrl+," },
+			{ type: "separator" },
 			{ label: "Quit", role: "quit", accelerator: "CmdOrCtrl+Q" },
 		],
 	},
@@ -198,6 +210,8 @@ Electrobun.events.on("application-menu-clicked", (e) => {
 		mainWindow.webview.rpc.send.triggerOpenFolder({});
 	} else if (e.data.action === "save") {
 		mainWindow.webview.rpc.send.triggerSave({});
+	} else if (e.data.action === "open-settings") {
+		mainWindow.webview.rpc.send.openSettings({});
 	} else if (e.data.action === "increase-font-size" || e.data.action === "decrease-font-size") {
 		const state = loadState();
 		let size = state.fontSize ?? DEFAULT_FONT_SIZE;

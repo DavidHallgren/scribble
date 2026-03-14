@@ -12,7 +12,7 @@ bun run build:canary # Production build (outputs to build/canary-macos-arm64/)
 
 There are no tests or linter configured.
 
-**Important:** Always run `bun run build:canary` before testing — the app reads from the built output, not source files directly. Avoid `bun run dev` or `bun run start` when making changes, doing the test that it builds is sufficient.
+**Important:** Run `bun run build:canary` to ensure that the app builds after making changes. Do not use `bun run dev` or `bun run start` until all changes in a session have been completed and you want to validate that it also runs correctly.
 
 ## Architecture
 
@@ -44,6 +44,7 @@ src/
     editor.ts            — file selection, save, auto-save
     rename.ts            — inline rename, toast notifications
     sidebarResize.ts     — drag-resize handler
+    settings.ts          — settings modal, applyAccentColor() helper
 ```
 
 Webview modules share state via the `state` and `dom` objects exported from `mainview/state.ts` (avoids ES module live-binding issues across bundlers). The `refs.electrobun` reference is set once during init via `initRefs()`.
@@ -58,6 +59,6 @@ Webview modules share state via the `state` and `dom` objects exported from `mai
 ### Key patterns
 
 - **File tree** only shows `.md` files and directories; hidden entries (`.`) are excluded.
-- **State persistence** lives at `Utils.paths.userData/state.json`, managed by `src/bun/state.ts`. Covers: last folder, font size, sidebar width, window frame.
+- **State persistence** lives at `Utils.paths.userData/state.json`, managed by `src/bun/state.ts`. Covers: last folder, font size, sidebar width, accent color, window frame.
 - **Context menus** are triggered from the webview via RPC message, handled in the Bun process, and the result is sent back via a webview RPC message.
 - **WebKit CSS**: use `-webkit-user-select` alongside `user-select` for reliable behaviour in the WebView.

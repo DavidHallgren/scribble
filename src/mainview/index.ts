@@ -7,6 +7,7 @@ import { renderFileTree, refreshFileTree } from "./fileTree";
 import { selectFile, saveCurrentFile, scheduleSave } from "./editor";
 import { startInlineRename } from "./rename";
 import { initSidebarResize } from "./sidebarResize";
+import { openSettingsModal, applyAccentColor } from "./settings";
 
 const rpc = Electroview.defineRPC<ScribbleRPC>({
 	maxRequestTime: 30000,
@@ -28,6 +29,9 @@ const rpc = Electroview.defineRPC<ScribbleRPC>({
 			},
 			setFontSize: ({ size }) => {
 				dom.fileContent.style.fontSize = size + "rem";
+			},
+			openSettings: () => {
+				openSettingsModal();
 			},
 		},
 	},
@@ -109,6 +113,11 @@ loadLastFolder();
 // Restore font size preference
 electrobun.rpc!.request.getFontSize({}).then(({ size }) => {
 	dom.fileContent.style.fontSize = size + "rem";
+});
+
+// Restore accent color preference
+electrobun.rpc!.request.getAccentColor({}).then(({ color }) => {
+	applyAccentColor(color);
 });
 
 // Restore sidebar width preference

@@ -4,11 +4,13 @@ import { readFileSync, mkdirSync } from "fs";
 
 export const DEFAULT_FONT_SIZE = 0.9;
 export const DEFAULT_SIDEBAR_WIDTH = 260;
+export const DEFAULT_ACCENT_COLOR = "#007aff";
 
 export type AppState = {
 	lastFolder?: string;
 	fontSize?: number;
 	sidebarWidth?: number;
+	accentColor?: string;
 	windowFrame?: { x: number; y: number; width: number; height: number };
 };
 

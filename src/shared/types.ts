@@ -51,6 +51,14 @@ export type ScribbleRPC = {
 				params: { width: number };
 				response: { width: number };
 			};
+			getAccentColor: {
+				params: {};
+				response: { color: string };
+			};
+			setAccentColor: {
+				params: { color: string };
+				response: { color: string };
+			};
 		};
 		messages: {
 			showFolderContextMenu: { folderPath: string };
@@ -65,6 +73,7 @@ export type ScribbleRPC = {
 			fileCreated: { filePath: string };
 			triggerRename: { filePath: string };
 			setFontSize: { size: number };
+			openSettings: {};
 		};
 	};
 };
