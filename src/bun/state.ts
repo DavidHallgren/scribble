@@ -1,16 +1,19 @@
 import { Utils } from "electrobun/bun";
 import { join } from "path";
 import { readFileSync, mkdirSync } from "fs";
+import type { ColorMode } from "../shared/types";
 
 export const DEFAULT_FONT_SIZE = 0.9;
 export const DEFAULT_SIDEBAR_WIDTH = 260;
 export const DEFAULT_ACCENT_COLOR = "#007aff";
+export const DEFAULT_COLOR_MODE: ColorMode = "system";
 
 export type AppState = {
 	lastFolder?: string;
 	fontSize?: number;
 	sidebarWidth?: number;
 	accentColor?: string;
+	colorMode?: ColorMode;
 	windowFrame?: { x: number; y: number; width: number; height: number };
 };
 

@@ -30,6 +30,28 @@
 	--toast-text:          #fff;
 }
 
+:root[data-theme="dark"] {
+	--text-primary:        #e0e0e0;
+	--text-secondary:      #a0a0a0;
+	--text-tertiary:       #808080;
+	--text-quaternary:     #666;
+	--text-faint:          #555;
+	--text-on-accent:      #fff;
+	--text-icon-dir:       #c0c0c0;
+	--text-icon-active:    rgba(255, 255, 255, 0.8);
+
+	--bg-primary:          #1e1e1e;
+	--bg-secondary:        #252525;
+	--bg-sidebar:          #232323;
+	--bg-hover:            #333;
+	--bg-button-hover:     #3a3a3a;
+
+	--border:              #383838;
+
+	--toast-bg:            #555;
+	--toast-text:          #fff;
+}
+
 * {
 	box-sizing: border-box;
 	margin: 0;
@@ -229,8 +251,9 @@ body {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	color: var(--text-quaternary);
+	color: color-mix(in srgb, var(--text-primary) 30%, transparent);
 	font-size: 0.95rem;
+	background: var(--bg-sidebar);
 }
 
 .editor-active {
@@ -506,4 +529,35 @@ body {
 
 .color-swatch.active svg {
 	opacity: 1;
+}
+
+/* ── Color Mode Buttons ── */
+
+.color-mode-options {
+	display: flex;
+	gap: 8px;
+}
+
+.color-mode-btn {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 10px;
+	border: 1.5px solid var(--border);
+	border-radius: 8px;
+	background: transparent;
+	color: var(--text-primary);
+	cursor: pointer;
+	font-size: 0.85rem;
+	transition: border-color 0.15s;
+}
+
+.color-mode-btn:hover {
+	border-color: var(--text-tertiary);
+}
+
+.color-mode-btn.active {
+	border-color: var(--accent);
 }

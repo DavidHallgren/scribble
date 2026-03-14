@@ -1,11 +1,23 @@
 import { Electroview } from "electrobun/view";
-import type { ScribbleRPC } from "../shared/types";
-import { dom, refs } from "./state";
+import { Sun, Moon, Monitor } from "lucide";
+import type { ScribbleRPC, ColorMode } from "../shared/types";
+import { state, dom, refs } from "./state";
+import { iconSvg } from "./icons";
 
 type RPC = ReturnType<typeof Electroview.defineRPC<ScribbleRPC>>;
 
 export function applyAccentColor(color: string) {
 	document.documentElement.style.setProperty("--accent", color);
+}
+
+export function applyColorMode(mode: ColorMode) {
+	let resolved: "light" | "dark";
+	if (mode === "system") {
+		resolved = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+	} else {
+		resolved = mode === "dark" ? "dark" : "light";
+	}
+	document.documentElement.dataset.theme = resolved;
 }
 
 const PRESET_COLORS = [
@@ -39,9 +51,10 @@ export async function openSettingsModal() {
 
 	const rpc = refs.electrobun!.rpc!;
 
-	const [{ size: currentSize }, { color: currentColor }] = await Promise.all([
+	const [{ size: currentSize }, { color: currentColor }, { mode: currentColorMode }] = await Promise.all([
 		rpc.request.getFontSize({}),
 		rpc.request.getAccentColor({}),
+		rpc.request.getColorMode({}),
 	]);
 
 	// Define categories — add more here in the future
@@ -49,7 +62,7 @@ export async function openSettingsModal() {
 		{
 			id: "appearance",
 			label: "Appearance",
-			render: (container) => renderAppearance(container, currentSize, currentColor, rpc),
+			render: (container) => renderAppearance(container, { fontSize: currentSize, accentColor: currentColor, colorMode: currentColorMode }, rpc),
 		},
 	];
 
@@ -113,7 +126,10 @@ export async function openSettingsModal() {
 	selectCategory(categories[0]);
 }
 
-function renderAppearance(container: HTMLElement, currentSize: number, currentColor: string, rpc: RPC) {
+type AppearanceSettings = { fontSize: number; accentColor: string; colorMode: ColorMode };
+
+function renderAppearance(container: HTMLElement, settings: AppearanceSettings, rpc: RPC) {
+	const { fontSize: currentSize, accentColor: currentColor, colorMode: currentColorMode } = settings;
 	// Font Size section
 	const fontSection = document.createElement("div");
 	fontSection.className = "settings-section";
@@ -178,4 +194,40 @@ function renderAppearance(container: HTMLElement, currentSize: number, currentCo
 
 	colorSection.appendChild(swatchContainer);
 	container.appendChild(colorSection);
+
+	// Color Mode section
+	const modeSection = document.createElement("div");
+	modeSection.className = "settings-section";
+	const modeTitle = document.createElement("h3");
+	modeTitle.textContent = "Color Mode";
+	modeSection.appendChild(modeTitle);
+
+	const modeOptions = document.createElement("div");
+	modeOptions.className = "color-mode-options";
+
+	const modes: { value: ColorMode; label: string; icon: typeof Sun }[] = [
+		{ value: "light", label: "Light", icon: Sun },
+		{ value: "dark", label: "Dark", icon: Moon },
+		{ value: "system", label: "System", icon: Monitor },
+	];
+
+	for (const m of modes) {
+		const btn = document.createElement("button");
+		btn.className = "color-mode-btn";
+		if (m.value === currentColorMode) btn.classList.add("active");
+		btn.dataset.mode = m.value;
+		btn.innerHTML = iconSvg(m.icon, 16) + `<span>${m.label}</span>`;
+		btn.addEventListener("click", () => {
+			modeOptions.querySelectorAll(".color-mode-btn").forEach((el) =>
+				el.classList.toggle("active", (el as HTMLElement).dataset.mode === m.value),
+			);
+			state.colorMode = m.value;
+			applyColorMode(m.value);
+			rpc.request.setColorMode({ mode: m.value });
+		});
+		modeOptions.appendChild(btn);
+	}
+
+	modeSection.appendChild(modeOptions);
+	container.appendChild(modeSection);
 }

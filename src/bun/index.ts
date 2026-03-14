@@ -10,7 +10,7 @@ import { join, dirname } from "path";
 import { readFileSync, existsSync, renameSync } from "fs";
 import type { ScribbleRPC } from "../shared/types";
 import { buildFileTree } from "./fileTree";
-import { loadState, saveState, DEFAULT_FONT_SIZE, DEFAULT_SIDEBAR_WIDTH, DEFAULT_ACCENT_COLOR } from "./state";
+import { loadState, saveState, DEFAULT_FONT_SIZE, DEFAULT_SIDEBAR_WIDTH, DEFAULT_ACCENT_COLOR, DEFAULT_COLOR_MODE } from "./state";
 
 // Context menu action constants
 const ACTION_NEW_FILE = "new-file";
@@ -102,6 +102,16 @@ const scribbleRPC = BrowserView.defineRPC<ScribbleRPC>({
 				state.accentColor = color;
 				await saveState(state);
 				return { color };
+			},
+			getColorMode: () => {
+				const state = loadState();
+				return { mode: state.colorMode ?? DEFAULT_COLOR_MODE };
+			},
+			setColorMode: async ({ mode }) => {
+				const state = loadState();
+				state.colorMode = mode;
+				await saveState(state);
+				return { mode };
 			},
 		},
 		messages: {

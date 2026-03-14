@@ -1,5 +1,5 @@
 import Electrobun, { Electroview } from "electrobun/view";
-import type { ScribbleRPC } from "../shared/types";
+import type { ScribbleRPC, ColorMode } from "../shared/types";
 
 type TypedElectroview = InstanceType<typeof Electrobun.Electroview<ReturnType<typeof Electroview.defineRPC<ScribbleRPC>>>>;
 
@@ -10,6 +10,7 @@ export const state = {
 	isDirty: false,
 	activeTreeItem: null as HTMLElement | null,
 	expandedDirs: new Set<string>(),
+	colorMode: "system" as ColorMode,
 };
 
 // DOM elements

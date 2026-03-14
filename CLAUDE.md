@@ -5,14 +5,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-bun run dev          # Watch mode — rebuilds on changes
-bun run start        # Single dev build
 bun run build:canary # Production build (outputs to build/canary-macos-arm64/)
 ```
 
 There are no tests or linter configured.
 
-**Important:** Run `bun run build:canary` to ensure that the app builds after making changes. Do not use `bun run dev` or `bun run start` until all changes in a session have been completed and you want to validate that it also runs correctly.
+**Important:** Only run `bun run build:canary` to ensure that the app builds after making changes. Never run `bun run dev` or `bun run start`.
 
 ## Architecture
 

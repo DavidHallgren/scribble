@@ -1,3 +1,5 @@
+export type ColorMode = "light" | "dark" | "system";
+
 export type FileTreeNode = {
 	name: string;
 	path: string;
@@ -58,6 +60,14 @@ export type ScribbleRPC = {
 			setAccentColor: {
 				params: { color: string };
 				response: { color: string };
+			};
+			getColorMode: {
+				params: {};
+				response: { mode: ColorMode };
+			};
+			setColorMode: {
+				params: { mode: ColorMode };
+				response: { mode: ColorMode };
 			};
 		};
 		messages: {

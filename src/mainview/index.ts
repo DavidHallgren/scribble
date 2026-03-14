@@ -7,7 +7,7 @@ import { renderFileTree, refreshFileTree } from "./fileTree";
 import { selectFile, saveCurrentFile, scheduleSave } from "./editor";
 import { startInlineRename } from "./rename";
 import { initSidebarResize } from "./sidebarResize";
-import { openSettingsModal, applyAccentColor } from "./settings";
+import { openSettingsModal, applyAccentColor, applyColorMode } from "./settings";
 
 const rpc = Electroview.defineRPC<ScribbleRPC>({
 	maxRequestTime: 30000,
@@ -110,19 +110,25 @@ dom.fileTree.addEventListener("contextmenu", (e) => {
 // Restore last opened folder on startup
 loadLastFolder();
 
-// Restore font size preference
-electrobun.rpc!.request.getFontSize({}).then(({ size }) => {
+// Restore preferences in parallel
+Promise.all([
+	electrobun.rpc!.request.getFontSize({}),
+	electrobun.rpc!.request.getAccentColor({}),
+	electrobun.rpc!.request.getColorMode({}),
+	electrobun.rpc!.request.getSidebarWidth({}),
+]).then(([{ size }, { color }, { mode }, { width }]) => {
 	dom.fileContent.style.fontSize = size + "rem";
-});
-
-// Restore accent color preference
-electrobun.rpc!.request.getAccentColor({}).then(({ color }) => {
 	applyAccentColor(color);
+	state.colorMode = mode;
+	applyColorMode(mode);
+	dom.app.style.setProperty("--sidebar-width", width + "px");
 });
 
-// Restore sidebar width preference
-electrobun.rpc!.request.getSidebarWidth({}).then(({ width }) => {
-	dom.app.style.setProperty("--sidebar-width", width + "px");
+// Re-apply when system preference changes (matters when mode is "system")
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+	if (state.colorMode === "system") {
+		applyColorMode("system");
+	}
 });
 
 // Initialize sidebar drag-resize
